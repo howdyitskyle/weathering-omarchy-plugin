@@ -69,7 +69,10 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: panelLoader.item ? panelLoader.item.label : ""
-    slotSize: Style.bar.statusSlot
+    // The host forces a vertical widget's width to barSize and takes its
+    // height from implicitHeight; BarIconButton swaps its fixed axis, so a
+    // thick slot keeps the pill square on left/right bars.
+    slotSize: root.vertical ? root.barSize : Style.bar.statusSlot
     // Tooltip suppressed because the panel is the detail view.
     tooltipText: ""
 

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -225,7 +226,7 @@ Panel {
   // define `muted` too dark for text on the dark popup surface (~2:1), and
   // Qt.darker(foreground, n) breaks on light themes — alpha on the primary
   // foreground stays readable on any background and follows theme swaps.
-  readonly property color dimText: Util.alpha(root.bar ? root.bar.foreground : Color.foreground, 0.8)
+  readonly property color dimText: Util.alpha(root.bar ? root.bar.foreground : Commons.Color.foreground, 0.8)
 
   // Uniform height for every METRICS grid cell, so the filled cards line up
   // in a clean grid regardless of whether a row has a level bar.
@@ -595,7 +596,7 @@ Panel {
     onTriggered: root.refresh()
   }
 
-  IpcHandler {
+  ShellIpc {
     target: root.ipcTarget
 
     function open(): void { root.openFromHotkey() }
@@ -618,8 +619,8 @@ KeyboardPanel {
     contentHeight: panel.fittedContentHeight(weatherColumn.implicitHeight)
 
     // No custom background layer: the KeyboardPanel's BorderSurface paints the
-    // theme popup surface (Color.popups.background), so the panel follows the
-    // theme on dark and light surfaces alike.
+    // theme popup surface (Commons.Color.popups.background), so the panel
+    // follows the theme on dark and light surfaces alike.
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -760,7 +761,7 @@ KeyboardPanel {
                   height: Style.space(18)
                   anchors.verticalCenter: parent.verticalCenter
                   radius: Math.min(4, Style.cornerRadius)
-                  color: !root.savingLocation && clearLocationArea.containsMouse ? Style.hoverFillFor(root.bar.foreground, Color.accent) : "transparent"
+                  color: !root.savingLocation && clearLocationArea.containsMouse ? Style.hoverFillFor(root.bar.foreground, Commons.Color.accent) : "transparent"
 
                   Text {
                     anchors.centerIn: parent
@@ -863,7 +864,7 @@ KeyboardPanel {
                 width: parent.width
                 height: suggestionRow.implicitHeight + Style.space(12)
                 radius: Style.cornerRadius
-                color: index === root.suggestionIndex ? Style.hoverFillFor(root.bar.foreground, Color.accent) : "transparent"
+                color: index === root.suggestionIndex ? Style.hoverFillFor(root.bar.foreground, Commons.Color.accent) : "transparent"
 
                 Row {
                   id: suggestionRow
@@ -875,7 +876,7 @@ KeyboardPanel {
                   Text {
                     text: modelData.name
                     textFormat: Text.PlainText
-                    color: index === root.suggestionIndex ? Style.hoverStateColor(root.bar.foreground, Color.accent) : root.bar.foreground
+                    color: index === root.suggestionIndex ? Style.hoverStateColor(root.bar.foreground, Commons.Color.accent) : root.bar.foreground
                     font.family: root.bar.fontFamily
                     font.pixelSize: Style.font.body
                   }
@@ -1078,7 +1079,7 @@ KeyboardPanel {
                 desc: root.openMeteoCurrent && root.openMeteoCurrent.humidity !== "" ? (root.openMeteoCurrent.humidity + "%") : ""
                 valuePixelSize: Style.font.body
                 barLevel: root.humidityLevel
-                barColor: Util.alpha(Color.accent, 0.85)
+                barColor: Util.alpha(Commons.Color.accent, 0.85)
               }
             }
 
@@ -1097,7 +1098,7 @@ KeyboardPanel {
                 desc: root.openMeteoCurrent && root.openMeteoCurrent.pressureMb !== "" ? (root.openMeteoCurrent.pressureMb + " hPa") : ""
                 valuePixelSize: Style.font.body
                 barLevel: root.pressureLevel
-                barColor: Util.alpha(Color.accent, 0.85)
+                barColor: Util.alpha(Commons.Color.accent, 0.85)
               }
 
               MetricCard {
@@ -1111,7 +1112,7 @@ KeyboardPanel {
                 desc: root.todayExtra && root.uv ? String(Math.round(root.todayExtra.uv)) : ""
                 valuePixelSize: Style.font.body
                 barLevel: root.uvLevel
-                barColor: Util.alpha(Color.accent, 0.85)
+                barColor: Util.alpha(Commons.Color.accent, 0.85)
               }
             }
 

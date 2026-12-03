@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 
 // Metric cell used in the METRICS section: label + description on the left,
 // value + unit on the right, and a thin theme-accent level bar underneath.
@@ -13,13 +14,13 @@ Rectangle {
   required property string value
   property string unit: ""
   property string desc: ""
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
   // Secondary text role — see Panel.qml dimText: alpha on the primary
   // foreground rather than the muted token, which reads poorly on the popup
   // surface.
   readonly property color dim: Util.alpha(foreground, 0.8)
-  property color barColor: Color.accent
+  property color barColor: Commons.Color.accent
   // 0..1 bar level; -1 hides the bar (e.g. wind, which shows an arrow instead).
   property real barLevel: -1
   // Wind direction in degrees; -1 hides the arrow. The arrow points the

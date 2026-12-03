@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Label + value stat cell used in the hero stats grid.
 Column {
@@ -7,7 +8,7 @@ Column {
 
   required property string label
   required property string value
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
   readonly property color dim: Util.alpha(foreground, 0.7)
 

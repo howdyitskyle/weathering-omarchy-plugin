@@ -24,11 +24,11 @@ permissions.
   `hourlyCells` cells, default 6, NOW highlighted), a METRICS grid (wind/
   humidity, pressure/UV, air quality/sun rows), and a 7-day strip (today
   highlighted). No custom surface: the KeyboardPanel paints the theme popup
-  surface (`Color.popups.background`) so the panel follows dark and light
-  themes. Cell wash is a foreground alpha: 0.05 for the metric/AQ/Sun cards and
-  non-highlighted strip cells, 0.1 for NOW/today. Fetches with `curl` via
-  Quickshell `Process` blocks. Sets `manageIpc: false` and registers its own
-  `IpcHandler` (target = `ipcTarget`).
+  surface (`Commons.Color.popups.background`) so the panel follows dark and
+  light themes. Cell wash is a foreground alpha: 0.05 for the metric/AQ/Sun
+  cards and non-highlighted strip cells, 0.1 for NOW/today. Fetches with `curl`
+  via Quickshell `Process` blocks. Sets `manageIpc: false` and registers its own
+  `ShellIpc` (target = `ipcTarget`).
 - `Model.js` — pure JS helpers (parsing, unit conversion, weather-code → glyph, wind
   direction, UV/AQI bucketing). Imported as `import "Model.js" as Model`; also has a
   guarded `module.exports` for standalone use. Not a `.pragma library`.
@@ -98,7 +98,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Release
 
 - Releases are cut by bumping `manifest.json` `version` and tagging `vX.Y.Z`
-  (existing tags: v1.0.0 … v1.2.5). The marketplace catalog lists that `version`,
+  (existing tags: v1.0.0 … v1.2.6). The marketplace catalog lists that `version`,
   and `omarchy plugin add/update` reads it; there is no other release artifact.
 
 ## Dev loop
@@ -130,9 +130,15 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Conventions
 
 - Keep `moduleName` equal to the manifest id in both QML files; `Panel.qml` also sets
-  `ipcTarget` to the same id (paired with `manageIpc: false` and its `IpcHandler`).
+  `ipcTarget` to the same id (paired with `manageIpc: false` and its `ShellIpc`).
 - Match the built-in `panels/weather/` plugin's structure and the third-party
   `io.github.woogy7.vitals` plugin's patterns.
+- Qt 6.12 adds a `QtQuick.Color` type that shadows bare `Color`. Keep
+  `import qs.Commons as Commons` in every file that reads theme colors and use
+  `Commons.Color.*`.
+- Bar widgets render on horizontal and vertical bars. `BarWidget` provides
+  `root.vertical`/`root.barSize`; the icon slot uses the bar thickness when
+  vertical so the pill stays square.
 - QML bindings evaluate even when an item is `visible: false` — guard every
   possibly-null property access (see the `aq` safe alias in `Panel.qml`).
 - Typography: always `font.family: root.bar.fontFamily` (or a component's
@@ -143,11 +149,12 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
   Temperature readouts use `body` in the hourly/7-day strips, `title` in the
   hero stats, and the oversized 56px only in the hero.
 - No comments unless they explain a non-obvious decision (existing code style).
-- `qmllint` here is v1.0, a minimal verifier. `Panel.qml` carries `: void`
-  return-type annotations on its `IpcHandler` methods; qmllint rejects them by
-  exiting **255 with no diagnostic**. Keep the annotations (they match the
-  built-in plugins); to lint the rest of the file, strip `(): void` in a temp
-  copy first. The other QML files pass as-is.
+- `qmllint` on `PATH` is **Qt 5.15** (`qt5-declarative`); it exits 255 with no
+  diagnostic on Qt 6 QML (e.g. the `: void` annotations). Use the Qt 6 verifier:
+  `/usr/lib/qt6/bin/qmllint`. It also needs a `qs` module root — a directory
+  containing `qs -> $OMARCHY_PATH/shell` — passed via `-I` or
+  `QML_IMPORT_PATH`. Expect 0 errors; leftover warnings are missing-property/
+  unqualified noise from the `qs` singletons. Keep the `: void` annotations.
 - `setCenterHoverRevealSuppressed` is called through a runtime feature check that
   falls back to assigning the `centerHoverRevealSuppressed` property, because the
   Omarchy API changed across versions. Keep both branches.
