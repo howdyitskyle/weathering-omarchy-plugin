@@ -165,6 +165,11 @@ manually (no git repo), the folder is **backed up** to
 rather than deleted, so you can recover it if needed.
 
 
+## Development
+
+Contributor notes live in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+
 ## Security
 
 Omarchy plugins run as **unsandboxed code** inside your long-lived
