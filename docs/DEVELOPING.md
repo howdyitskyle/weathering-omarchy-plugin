@@ -37,6 +37,10 @@ permissions.
 - `MetricCard.qml` — row-style metric cell (label + desc left, value + unit right,
   thin theme-accent level bar / wind arrow). Its `arrowAngle` points the direction
   the wind comes FROM, matching the desc label (e.g. "South").
+- `CitySearchField.qml` — city-search input built on a `TextEdit` (which does not
+  subscribe to clipboard changes, unlike `TextField`). Paste runs `wl-paste` in a
+  separate process capped at 32 KiB and 2 s; middle-click and drops are refused.
+  The editor is unloaded while the field is hidden.
 - `test/glyph-coverage.py` — standalone (no fontTools) font check: every PUA glyph
   in the repo's `*.qml` + `*.js` must exist in JetBrainsMono Nerd Font. Run with
   `python3 test/glyph-coverage.py`; use `--find <name>` to look a glyph up.
@@ -100,7 +104,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Release
 
 - Releases are cut by bumping `manifest.json` `version` and tagging `vX.Y.Z`
-  (existing tags: v1.0.0 … v1.2.7). The marketplace catalog lists that `version`,
+  (existing tags: v1.0.0 … v1.2.8). The marketplace catalog lists that `version`,
   and `omarchy plugin add/update` reads it; there is no other release artifact.
 
 ## Dev loop

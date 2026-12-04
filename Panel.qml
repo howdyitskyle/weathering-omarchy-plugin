@@ -729,31 +729,22 @@ KeyboardPanel {
                 visible: root.editingLocation
                 spacing: Style.space(6)
 
-                TextField {
+                CitySearchField {
                   id: locationField
+                  visible: root.editingLocation
                   width: Style.space(190)
                   enabled: !root.savingLocation
                   placeholderText: "Search city"
                   foreground: root.bar.foreground
-                  font.family: root.bar.fontFamily
+                  fontFamily: root.bar.fontFamily
+                  maximumLength: 128
 
                   onTextChanged: if (root.editingLocation && !root.savingLocation) geocodeDebounce.restart()
 
-                  Keys.onPressed: function(event) {
-                    if (event.key === Qt.Key_Escape) {
-                      root.cancelEditingLocation()
-                      event.accepted = true
-                    } else if (event.key === Qt.Key_Down) {
-                      if (root.suggestionIndex < root.locationSuggestions.length - 1) root.suggestionIndex++
-                      event.accepted = true
-                    } else if (event.key === Qt.Key_Up) {
-                      if (root.suggestionIndex > 0) root.suggestionIndex--
-                      event.accepted = true
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                      root.commitLocation()
-                      event.accepted = true
-                    }
-                  }
+                  onAccepted: root.commitLocation()
+                  onCancelled: root.cancelEditingLocation()
+                  onMoveUp: if (root.suggestionIndex > 0) root.suggestionIndex--
+                  onMoveDown: if (root.suggestionIndex < root.locationSuggestions.length - 1) root.suggestionIndex++
                 }
 
                 Rectangle {
