@@ -125,14 +125,14 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Checks
 
 - `./check` runs the local checks: `omarchy plugin validate .`, `node --test
-  test/`, `python3 test/glyph-coverage.py`, and Qt 6 `qmllint` with the `qs`
-  shim. A minimal GitHub Actions workflow runs the Node tests and manifest JSON
-  check on push/PR.
+  test/*.test.js`, `python3 test/glyph-coverage.py`, and Qt 6 `qmllint` with the
+  `qs` shim. A minimal GitHub Actions workflow runs the Node tests and manifest
+  JSON check on push/PR.
 - `test/glyph-coverage.py` scans only repo-root `*.qml`/`*.js` (not `test/`) and
   depends on `fc-match` resolving JetBrainsMono Nerd Font; if it can't, it prints
   "(skipped: no font file resolved)" and exits 0 — a green run can be vacuous.
-- `Model.js` is plain JS with a guarded `module.exports`, so `node --test test/`
-  exercises it directly; no Qt or shell is needed.
+- `Model.js` is plain JS with a guarded `module.exports`, so
+  `node --test test/*.test.js` exercises it directly; no Qt or shell is needed.
 
 ## Conventions
 

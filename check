@@ -9,7 +9,7 @@ echo "==> manifest"
 omarchy plugin validate .
 
 echo "==> model tests"
-node --test test/
+node --test test/*.test.js
 
 echo "==> glyph coverage"
 python3 test/glyph-coverage.py

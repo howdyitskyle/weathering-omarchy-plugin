@@ -15,4 +15,4 @@ jobs:
       - name: Manifest JSON
         run: jq empty manifest.json
       - name: Model tests
-        run: node --test test/
+        run: node --test test/*.test.js
