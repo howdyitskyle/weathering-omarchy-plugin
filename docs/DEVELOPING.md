@@ -104,7 +104,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Release
 
 - Releases are cut by bumping `manifest.json` `version` and tagging `vX.Y.Z`
-  (existing tags: v1.0.0 … v1.2.8). The marketplace catalog lists that `version`,
+  (existing tags: v1.0.0 … v1.2.9). The marketplace catalog lists that `version`,
   and `omarchy plugin add/update` reads it; there is no other release artifact.
 
 ## Dev loop
@@ -147,6 +147,9 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
   vertical so the pill stays square.
 - QML bindings evaluate even when an item is `visible: false` — guard every
   possibly-null property access (see the `aq` safe alias in `Panel.qml`).
+- Provider text is untrusted: validate numeric fields with `Model.numericText`
+  and set `textFormat: Text.PlainText` on every `Text` that can render provider
+  or user data.
 - Typography: always `font.family: root.bar.fontFamily` (or a component's
   `fontFamily` prop defaulting to `Style.font.family`) and sizes from
   `Style.font.*` tokens — never literal px except the hero's deliberate 64/56

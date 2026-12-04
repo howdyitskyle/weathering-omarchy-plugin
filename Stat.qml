@@ -15,6 +15,7 @@ Column {
   spacing: Style.space(5)
 
   Text {
+    textFormat: Text.PlainText
     text: stat.label
     color: stat.dim
     font.family: stat.fontFamily
@@ -23,6 +24,7 @@ Column {
   }
 
   Text {
+    textFormat: Text.PlainText
     text: stat.value
     color: stat.foreground
     font.family: stat.fontFamily

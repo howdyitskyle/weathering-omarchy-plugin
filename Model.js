@@ -74,6 +74,14 @@ function isFutureForecastDate(dateString, todayString) {
   return String(dateString).slice(0, 10) > String(todayString || "")
 }
 
+// Provider values are untrusted. Keep only a finite number, as a plain string;
+// anything else (including markup) becomes empty.
+function numericText(value) {
+  if (value === undefined || value === null || value === "") return ""
+  var n = Number(String(value).trim())
+  return isFinite(n) ? String(n) : ""
+}
+
 function roundedTemp(value) {
   if (value === undefined || value === null || value === "") return ""
   var n = parseFloat(String(value))
@@ -471,6 +479,7 @@ if (typeof module !== "undefined") {
     parseGeocodingResults: parseGeocodingResults,
     locationCommit: locationCommit,
     isFutureForecastDate: isFutureForecastDate,
+    numericText: numericText,
     roundedTemp: roundedTemp,
     celsiusToFahrenheit: celsiusToFahrenheit,
     formatTemp: formatTemp,

@@ -190,16 +190,20 @@ Panel {
   readonly property int hourlyCells: Math.max(3, Math.min(6, parseInt(setting("hourlyCells", 6), 10) || 6))
 
   readonly property string reportLocation: configuredLocation || wttrLocation || (areaInfo && areaInfo.areaName && areaInfo.areaName[0] ? areaInfo.areaName[0].value : "")
-  readonly property string reportTempNum: current ? String(useImperial ? current.temp_F : current.temp_C) : ""
+  readonly property string reportTempNum: current ? Model.numericText(useImperial ? current.temp_F : current.temp_C) : ""
   readonly property string tempUnit: "°" + (useImperial ? "F" : "C")
-  readonly property string reportFeels: current ? formatTemp(useImperial ? current.FeelsLikeF : current.FeelsLikeC) : ""
+  readonly property string reportFeels: current ? formatTemp(Model.numericText(useImperial ? current.FeelsLikeF : current.FeelsLikeC)) : ""
   readonly property string reportWindDir: openMeteoCurrent ? Model.windDirectionLabel(openMeteoCurrent.windDirection) : ""
-  readonly property string reportWind: current ? ((useImperial ? (current.windspeedMiles + " mph") : (current.windspeedKmph + " km/h")) + (reportWindDir ? " " + reportWindDir : "")) : ""
+  readonly property string reportWindSpeedNow: current ? Model.numericText(useImperial ? current.windspeedMiles : current.windspeedKmph) : ""
+  readonly property string reportWind: reportWindSpeedNow !== "" ? (reportWindSpeedNow + " " + reportWindUnit + (reportWindDir ? " " + reportWindDir : "")) : ""
   
   // Precipitation chance from the first upcoming hour — the headline question
   // after temperature. Lives in the hero stats instead of the duplicated
   // humidity (which already has its own METRICS card).
-  readonly property string reportPrecip: hourly.length > 0 && hourly[0].precipProb !== "" ? (hourly[0].precipProb + "%") : ""
+  readonly property string reportPrecip: {
+    var p = hourly.length > 0 ? Model.numericText(hourly[0].precipProb) : ""
+    return p !== "" ? p + "%" : ""
+  }
 
   // Sun / moon + UV come from the daily block (today's row).
   readonly property var todayExtra: Model.todayExtras(dailyForecastReport)
@@ -238,7 +242,7 @@ Panel {
   readonly property real capsLetterSpacing: Math.max(1, Math.round(Style.font.body * 0.08))
 
   // ---- Metric card values (2x2 grid) --------------------------------------
-    readonly property string reportWindSpeed: openMeteoCurrent ? String(useImperial ? openMeteoCurrent.windspeedMiles : openMeteoCurrent.windspeedKmph) : ""
+  readonly property string reportWindSpeed: openMeteoCurrent ? Model.numericText(useImperial ? openMeteoCurrent.windspeedMiles : openMeteoCurrent.windspeedKmph) : ""
   readonly property string reportWindUnit: useImperial ? "mph" : "km/h"
   readonly property string reportWindDirName: openMeteoCurrent ? Model.windDirectionName(openMeteoCurrent.windDirection) : ""
   readonly property real windDeg: openMeteoCurrent && isFinite(Number(openMeteoCurrent.windDirection)) ? Number(openMeteoCurrent.windDirection) : -1
@@ -658,6 +662,7 @@ KeyboardPanel {
               spacing: Style.space(16)
 
               Text {
+                textFormat: Text.PlainText
                 id: heroIcon
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 5
@@ -672,6 +677,7 @@ KeyboardPanel {
                 spacing: Style.space(2)
 
                 Text {
+                  textFormat: Text.PlainText
                   id: tempBig
                   text: root.reportTempNum || "—"
                   color: root.bar.foreground
@@ -681,6 +687,7 @@ KeyboardPanel {
                 }
 
                 Text {
+                  textFormat: Text.PlainText
                   text: root.current ? root.tempUnit : ""
                   color: root.bar.foreground
                   font.family: root.bar.fontFamily
@@ -707,6 +714,7 @@ KeyboardPanel {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
 
                 Text {
+                  textFormat: Text.PlainText
                   text: "\uf041"
                   color: root.dimText
                   font.family: root.bar.fontFamily
@@ -755,6 +763,7 @@ KeyboardPanel {
                   color: !root.savingLocation && clearLocationArea.containsMouse ? Style.hoverFillFor(root.bar.foreground, Commons.Color.accent) : "transparent"
 
                   Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: root.savingLocation ? "󰦖" : "\u2715"
                     font.family: root.bar.fontFamily
@@ -789,6 +798,7 @@ KeyboardPanel {
                   visible: root.showFeelsLike
                   spacing: Style.space(5)
                   Text {
+                    textFormat: Text.PlainText
                     text: "FEELS"
                     color: root.dimText
                     font.family: root.bar.fontFamily
@@ -796,6 +806,7 @@ KeyboardPanel {
                     font.letterSpacing: root.capsLetterSpacing
                   }
                   Text {
+                    textFormat: Text.PlainText
                     text: root.reportFeels
                     color: root.bar.foreground
                     font.family: root.bar.fontFamily
@@ -806,6 +817,7 @@ KeyboardPanel {
                 Column {
                   spacing: Style.space(5)
                   Text {
+                    textFormat: Text.PlainText
                     text: "WIND"
                     color: root.dimText
                     font.family: root.bar.fontFamily
@@ -813,6 +825,7 @@ KeyboardPanel {
                     font.letterSpacing: root.capsLetterSpacing
                   }
                   Text {
+                    textFormat: Text.PlainText
                     text: root.reportWind
                     color: root.bar.foreground
                     font.family: root.bar.fontFamily
@@ -823,6 +836,7 @@ KeyboardPanel {
                 Column {
                   spacing: Style.space(5)
                   Text {
+                    textFormat: Text.PlainText
                     text: "PRECIP"
                     color: root.dimText
                     font.family: root.bar.fontFamily
@@ -830,6 +844,7 @@ KeyboardPanel {
                     font.letterSpacing: root.capsLetterSpacing
                   }
                   Text {
+                    textFormat: Text.PlainText
                     text: root.reportPrecip
                     color: root.bar.foreground
                     font.family: root.bar.fontFamily
@@ -894,6 +909,7 @@ KeyboardPanel {
           }
 
           Text {
+            textFormat: Text.PlainText
             visible: !root.current
             text: root.weatherUnavailable ? "Couldn't reach the weather service — will retry." : "Fetching forecast…"
             color: root.dimText
@@ -932,6 +948,7 @@ KeyboardPanel {
                 spacing: Style.space(4)
 
                 Text {
+                  textFormat: Text.PlainText
                   anchors.verticalCenter: parent.verticalCenter
                   text: "󱃂"
                   color: root.dimText
@@ -940,6 +957,7 @@ KeyboardPanel {
                 }
 
                 Text {
+                  textFormat: Text.PlainText
                   anchors.verticalCenter: parent.verticalCenter
                   text: "Day MAX " + root.hourlyMax
                   color: root.dimText
@@ -987,6 +1005,7 @@ KeyboardPanel {
                       spacing: Style.space(3)
 
                       Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: index === 0 ? "NOW" : modelData.time
                         color: index === 0 ? root.bar.foreground : root.dimText
@@ -995,6 +1014,7 @@ KeyboardPanel {
                         font.bold: index === 0
                       }
                       Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.iconForOpenMeteoCode(modelData.code, modelData.night)
                         color: root.bar.foreground
@@ -1002,6 +1022,7 @@ KeyboardPanel {
                         font.pixelSize: Style.font.title
                       }
                       Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         // The NOW cell mirrors the hero's live reading (current
                         // block) so the two never disagree; the rest use the
@@ -1012,6 +1033,7 @@ KeyboardPanel {
                         font.pixelSize: Style.font.body
                       }
                       Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: text !== ""
                         text: modelData.precipProb !== "" ? (modelData.precipProb + "%") : ""
@@ -1136,6 +1158,7 @@ KeyboardPanel {
                       spacing: Style.space(1)
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Air Quality"
                         color: root.bar.foreground
@@ -1145,6 +1168,7 @@ KeyboardPanel {
                       }
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: String(root.aq.aqi)
                         color: root.dimText
@@ -1154,6 +1178,7 @@ KeyboardPanel {
                       }
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: (root.aq.pm25 !== "" ? "PM2.5 " + root.aq.pm25 + " · " : "") + (root.aq.pm10 !== "" ? "PM10 " + root.aq.pm10 : "")
@@ -1165,6 +1190,7 @@ KeyboardPanel {
                     }
 
                     Text {
+                      textFormat: Text.PlainText
                       Layout.alignment: Qt.AlignVCenter
                       text: root.aq.info ? root.aq.info.label : ""
                       color: root.bar.foreground
@@ -1200,6 +1226,7 @@ KeyboardPanel {
                       spacing: Style.space(1)
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Sun"
                         color: root.bar.foreground
@@ -1208,6 +1235,7 @@ KeyboardPanel {
                       }
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Rise " + root.reportSunrise
                         color: root.dimText
@@ -1216,6 +1244,7 @@ KeyboardPanel {
                       }
 
                       Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Set " + root.reportSunset
                         color: root.dimText
@@ -1225,6 +1254,7 @@ KeyboardPanel {
                     }
 
                     Text {
+                      textFormat: Text.PlainText
                       text: root.iconForOpenMeteoCode(0, false)
                       color: root.bar.foreground
                       font.family: root.bar.fontFamily
@@ -1274,6 +1304,7 @@ KeyboardPanel {
                     spacing: Style.space(3)
 
                     Text {
+                      textFormat: Text.PlainText
                       anchors.horizontalCenter: parent.horizontalCenter
                       text: root.dayAbbr(modelData.date).toUpperCase()
                       color: modelData.isToday ? root.bar.foreground : root.dimText
@@ -1284,6 +1315,7 @@ KeyboardPanel {
                     }
 
                     Text {
+                      textFormat: Text.PlainText
                       anchors.horizontalCenter: parent.horizontalCenter
                       text: root.iconForOpenMeteoCode(modelData.code, false)
                       color: root.bar.foreground
@@ -1296,6 +1328,7 @@ KeyboardPanel {
                       spacing: Style.space(4)
 
                       Text {
+                        textFormat: Text.PlainText
                         text: root.bareTempForDay(modelData, "max")
                         color: root.bar.foreground
                         font.family: root.bar.fontFamily
@@ -1303,6 +1336,7 @@ KeyboardPanel {
                       }
 
                       Text {
+                        textFormat: Text.PlainText
                         text: root.bareTempForDay(modelData, "min")
                         color: root.dimText
                         font.family: root.bar.fontFamily

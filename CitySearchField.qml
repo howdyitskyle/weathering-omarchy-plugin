@@ -179,6 +179,7 @@ FocusScope {
         clip: true
 
         Text {
+          textFormat: Text.PlainText
           anchors.verticalCenter: parent.verticalCenter
           width: parent.width
           visible: edit.text === "" && edit.preeditText === ""
