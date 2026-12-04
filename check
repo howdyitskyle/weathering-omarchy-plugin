@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+
+echo "==> manifest"
+omarchy plugin validate .
+
+echo "==> model tests"
+node --test test/
+
+echo "==> glyph coverage"
+python3 test/glyph-coverage.py
+
+echo "==> qmllint (Qt 6)"
+qmllint6="${QT6_QMLLINT:-/usr/lib/qt6/bin/qmllint}"
+if [[ ! -x "$qmllint6" ]]; then
+  echo "check: skipping qmllint (Qt 6 binary not found at $qmllint6)"
+  exit 0
+fi
+shim="$(mktemp -d)"
+trap 'rm -rf "$shim"' EXIT
+ln -s "$OMARCHY_PATH/shell" "$shim/qs"
+set +e
+output="$("$qmllint6" -I "$shim" ./*.qml 2>&1)"
+status=$?
+set -e
+if (( status != 0 )) || grep -q '^Error:' <<<"$output"; then
+  printf '%s\n' "$output" >&2
+  exit 1
+fi
+echo "  qmllint: 0 errors"

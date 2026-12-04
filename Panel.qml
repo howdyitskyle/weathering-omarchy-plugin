@@ -14,7 +14,6 @@ Panel {
   manageIpc: false
 
   property var anchorItem: null
-  property bool openedFromHotkey: false
 
   // The bar tracks the widget mounted in its slot — BarWidget.qml — not this
   // nested panel. Everything the bar identifies a panel by has to be that
@@ -24,7 +23,6 @@ Panel {
   readonly property var barIdentity: hostWidget || root
 
   function open() {
-    openedFromHotkey = false
     setCenterHoverRevealSuppressed(false)
     root.controller.show()
     root.readLocationFile()
@@ -32,7 +30,6 @@ Panel {
   }
 
   function openFromHotkey() {
-    openedFromHotkey = true
     root.controller.show()
     root.readLocationFile()
     root.refresh()

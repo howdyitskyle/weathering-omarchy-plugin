@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.howdyitskyle.weathering",
   "name": "Weathering",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "author": "howdyitskyle",
   "license": "MIT",
-  "description": "A weather widget for the Omarchy bar: current conditions, UV, pressure, wind direction, hourly and 7-day forecast, air quality, and sun/moon times in one panel.",
+  "description": "A weather widget for the Omarchy bar: current conditions, UV, pressure, wind direction, hourly and 7-day forecast, air quality, and sunrise/sunset times in one panel.",
   "homepage": "https://github.com/howdyitskyle/weathering-omarchy-plugin",
   "kinds": [
     "bar-widget"
@@ -15,7 +15,7 @@
   },
   "barWidget": {
     "displayName": "Weathering",
-    "description": "Weather icon in the bar; click for current conditions, hourly and 7-day forecast, air quality and sun/moon times.",
+    "description": "Weather icon in the bar; click for current conditions, hourly and 7-day forecast, air quality and sunrise/sunset times.",
     "category": "Info",
     "allowMultiple": false,
     "defaultSection": "right",

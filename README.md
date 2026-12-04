@@ -19,6 +19,7 @@ and [wttr.in](https://wttr.in) — no API key, no account. Featured on the
 - [Configure](#configure)
 - [Data](#data)
 - [Remove](#remove)
+- [Development](#development)
 - [Security](#security)
 - [License](#license)
 
@@ -29,15 +30,16 @@ and [wttr.in](https://wttr.in) — no API key, no account. Featured on the
 |---------|-------|
 | **Current** | condition glyph, big temperature, location (click to search), feels-like / wind / precipitation chance |
 | **Metrics** | filled cells: wind (speed + compass arrow), humidity, pressure, UV index, air quality, sun (rise/set) — level bars on humidity / pressure / UV |
-| **Hourly** | six upcoming hours: time (NOW highlighted), condition glyph, temperature, precipitation probability, day MAX readout |
+| **Hourly** | up to six upcoming hours: time (NOW highlighted), condition glyph, temperature, precipitation probability, day MAX readout |
 | **7-day** | one cell per day (today highlighted): condition, hi/lo |
 | **Air quality** | US AQI number with health category (Good → Hazardous) plus PM2.5 / PM10 |
 | **Location** | click the location label to search cities (Open-Meteo geocoding); empty commit returns to IP auto-detect |
 
 The panel uses the theme's popup surface, so it follows dark and light themes.
 Everything is metric or imperial aware (auto / metric / imperial, or per your
-locale). The hourly strip and air-quality section can be hidden via the
-`showHourly` and `showAirQuality` settings (see [Configure](#configure)).
+locale). The hourly strip, air-quality cell, metrics grid, sun cell, 7-day
+strip, and feels-like stat can be hidden with the settings below (see
+[Configure](#configure)).
 
 
 ## Install
@@ -167,16 +169,20 @@ rather than deleted, so you can recover it if needed.
 
 ## Development
 
-Contributor notes live in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+Contributor notes live in [docs/DEVELOPING.md](docs/DEVELOPING.md). Run
+`./check` before publishing.
 
 
 ## Security
 
 Omarchy plugins run as **unsandboxed code** inside your long-lived
 `omarchy-shell` process, with your user's permissions. Only install plugins you
-trust, and review the source before enabling. This plugin reads weather data
-from Open-Meteo and wttr.in over HTTPS and shares your location via
-`omarchy-weather-location` — it does not ship or run any external scripts.
+trust, and review the source before enabling. This plugin fetches weather data
+from Open-Meteo and wttr.in over HTTPS with request size and time limits,
+shares your location via `omarchy-weather-location`, runs
+`omarchy-weather-status` for the right-click notification, and reads the
+clipboard only on an explicit paste through a bounded `wl-paste`. It does not
+download or execute remote code.
 
 
 ## License

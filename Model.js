@@ -32,6 +32,14 @@ function wttrLocationQuery(location, latitude, longitude) {
   return name === "" ? "" : encodeURIComponent(name)
 }
 
+function finiteNumber(value) {
+  if (typeof value !== "number" && typeof value !== "string") return null
+  var s = String(value).trim()
+  if (s === "") return null
+  var n = Number(s)
+  return isFinite(n) ? n : null
+}
+
 // Open-Meteo geocoding response → suggestion rows for the location picker.
 function parseGeocodingResults(raw) {
   try {
@@ -42,13 +50,15 @@ function parseGeocodingResults(raw) {
     var out = []
     for (var i = 0; i < results.length; i++) {
       var r = results[i]
-      if (!r || !r.name || r.latitude === undefined || r.longitude === undefined) continue
+      var lat = finiteNumber(r && r.latitude)
+      var lon = finiteNumber(r && r.longitude)
+      if (!r || !r.name || lat === null || lon === null) continue
       var region = [r.admin1, r.country].filter(function(part) { return !!part }).join(", ")
       out.push({
         name: String(r.name),
         description: region,
-        latitude: r.latitude,
-        longitude: r.longitude
+        latitude: lat,
+        longitude: lon
       })
     }
     return out
@@ -69,16 +79,13 @@ function locationCommit(text, suggestions, selectedIndex) {
   return { name: name, latitude: null, longitude: null }
 }
 
-function isFutureForecastDate(dateString, todayString) {
-  if (!dateString) return false
-  return String(dateString).slice(0, 10) > String(todayString || "")
-}
-
-// Provider values are untrusted. Keep only a finite number, as a plain string;
-// anything else (including markup) becomes empty.
+// Provider values are untrusted. Keep only a plain decimal number, as a
+// canonical string; anything else (including markup) becomes empty.
 function numericText(value) {
   if (value === undefined || value === null || value === "") return ""
-  var n = Number(String(value).trim())
+  var s = String(value).trim()
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s)) return ""
+  var n = Number(s)
   return isFinite(n) ? String(n) : ""
 }
 
@@ -136,29 +143,6 @@ function dayName(dateString, formatter) {
   if (isNaN(d.getTime())) return ""
   if (formatter) return formatter(d)
   return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()]
-}
-
-function openMeteoForecastDays(dailyForecastReport, todayString) {
-  var daily = dailyForecastReport && dailyForecastReport.daily ? dailyForecastReport.daily : null
-  if (!daily || !daily.time) return []
-
-  var result = []
-  for (var i = 0; i < daily.time.length && result.length < 3; ++i) {
-    var date = daily.time[i]
-    if (!isFutureForecastDate(date, todayString)) continue
-
-    var maxC = daily.temperature_2m_max ? daily.temperature_2m_max[i] : ""
-    var minC = daily.temperature_2m_min ? daily.temperature_2m_min[i] : ""
-    result.push({
-      date: date,
-      maxtempC: roundedTemp(maxC),
-      mintempC: roundedTemp(minC),
-      maxtempF: roundedTemp(celsiusToFahrenheit(maxC)),
-      mintempF: roundedTemp(celsiusToFahrenheit(minC)),
-      openMeteoWeatherCode: daily.weather_code ? daily.weather_code[i] : null
-    })
-  }
-  return result
 }
 
 // Open-Meteo bundles current conditions with the daily forecast request and
@@ -220,42 +204,6 @@ function aqiInfo(aqi) {
 function timeOf(iso) {
   var s = String(iso || "")
   return s.length >= 16 ? s.slice(11, 16) : ""
-}
-
-// Human-readable condition label for an Open-Meteo WMO weather code.
-function conditionLabel(code) {
-  var c = parseInt(String(code === undefined || code === null ? "0" : code), 10)
-  var map = {
-    0: "Clear sky",
-    1: "Mostly clear",
-    2: "Partly cloudy",
-    3: "Overcast",
-    45: "Fog",
-    48: "Fog",
-    51: "Light drizzle",
-    53: "Drizzle",
-    55: "Heavy drizzle",
-    56: "Freezing drizzle",
-    57: "Freezing drizzle",
-    61: "Light rain",
-    63: "Rain",
-    65: "Heavy rain",
-    66: "Freezing rain",
-    67: "Freezing rain",
-    71: "Light snow",
-    73: "Snow",
-    75: "Heavy snow",
-    77: "Snow grains",
-    80: "Light showers",
-    81: "Showers",
-    82: "Heavy showers",
-    85: "Snow showers",
-    86: "Snow showers",
-    95: "Thunderstorm",
-    96: "Thunderstorm",
-    99: "Thunderstorm"
-  }
-  return map[c] || "Overcast"
 }
 
 // Full-word compass label for a wind direction in degrees ("Northwest").
@@ -391,54 +339,14 @@ function weatherResponseCompletesSave(hasConfiguredCoordinates, source) {
   return hasConfiguredCoordinates ? source === "open-meteo" : source === "wttr"
 }
 
-function wttrNextForecastDays(report, todayString) {
-  var days = report && report.weather ? report.weather : []
-  var result = []
-  for (var i = 0; i < days.length && result.length < 3; ++i) {
-    if (isFutureForecastDate(days[i].date, todayString)) result.push(days[i])
-  }
-  return result
-}
-
-function buildForecastDays(report, dailyForecastReport, todayString) {
-  var days = openMeteoForecastDays(dailyForecastReport, todayString)
-  return days.length > 0 ? days : wttrNextForecastDays(report, todayString)
-}
-
 function bareTempForDay(day, kind, useImperial) {
   if (!day) return ""
-  // dailyForecast() reports maxC/maxF/minC/minF; openMeteoForecastDays()
-  // (the 3-day fallback) uses the maxtempC/… names. Accept both so one
-  // helper serves both shapes.
   var isMax = kind === "max"
   var v = useImperial
     ? (isMax ? day.maxF : day.minF)
     : (isMax ? day.maxC : day.minC)
-  if (v === undefined || v === null || v === "")
-    v = useImperial
-      ? (isMax ? day.maxtempF : day.mintempF)
-      : (isMax ? day.maxtempC : day.mintempC)
   if (v === undefined || v === null || v === "") return ""
   return v + "°"
-}
-
-function dayIcon(day) {
-  if (!day) return ""
-  if (day.openMeteoWeatherCode !== undefined && day.openMeteoWeatherCode !== null)
-    return iconForOpenMeteoCode(day.openMeteoWeatherCode)
-  if (!day.hourly || day.hourly.length === 0) return ""
-
-  var best = day.hourly[0]
-  var bestDist = 9999
-  for (var i = 0; i < day.hourly.length; ++i) {
-    var t = parseInt(String(day.hourly[i].time || "0"), 10)
-    var dist = Math.abs(t - 1200)
-    if (dist < bestDist) {
-      bestDist = dist
-      best = day.hourly[i]
-    }
-  }
-  return iconForCode(best.weatherCode, false)
 }
 
 function iconForOpenMeteoCode(code, night) {
@@ -478,7 +386,6 @@ if (typeof module !== "undefined") {
     wttrLocationQuery: wttrLocationQuery,
     parseGeocodingResults: parseGeocodingResults,
     locationCommit: locationCommit,
-    isFutureForecastDate: isFutureForecastDate,
     numericText: numericText,
     roundedTemp: roundedTemp,
     celsiusToFahrenheit: celsiusToFahrenheit,
@@ -488,20 +395,15 @@ if (typeof module !== "undefined") {
     countryUsesImperial: countryUsesImperial,
     shouldUseImperial: shouldUseImperial,
     dayName: dayName,
-    openMeteoForecastDays: openMeteoForecastDays,
     openMeteoCurrentCondition: openMeteoCurrentCondition,
     currentIcon: currentIcon,
     provisionalCurrentIcon: provisionalCurrentIcon,
     weatherResponseCompletesSave: weatherResponseCompletesSave,
-    wttrNextForecastDays: wttrNextForecastDays,
-    buildForecastDays: buildForecastDays,
     bareTempForDay: bareTempForDay,
-    dayIcon: dayIcon,
     iconForOpenMeteoCode: iconForOpenMeteoCode,
     iconForCode: iconForCode,
     windDirectionLabel: windDirectionLabel,
     windDirectionName: windDirectionName,
-    conditionLabel: conditionLabel,
     humidityLabel: humidityLabel,
     pressureLabel: pressureLabel,
     hourlyMaxTemp: hourlyMaxTemp,

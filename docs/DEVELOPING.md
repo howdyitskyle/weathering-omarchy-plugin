@@ -44,8 +44,8 @@ permissions.
 - `test/glyph-coverage.py` — standalone (no fontTools) font check: every PUA glyph
   in the repo's `*.qml` + `*.js` must exist in JetBrainsMono Nerd Font. Run with
   `python3 test/glyph-coverage.py`; use `--find <name>` to look a glyph up.
-- `PanelCard.qml`, `Stat.qml` — legacy card components from the old card-style
-  layout; no longer referenced by `Panel.qml`, kept for reference only.
+- `test/model.test.js` — Node tests for the pure `Model.js` helpers.
+- `check` — developer check script: manifest, Model tests, glyph coverage, Qt 6 qmllint.
 - `README.md`, `LICENSE`, `preview.png` — publishing. `preview.png` in the repo
   root doubles as the marketplace listing preview.
 
@@ -104,7 +104,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Release
 
 - Releases are cut by bumping `manifest.json` `version` and tagging `vX.Y.Z`
-  (existing tags: v1.0.0 … v1.2.9). The marketplace catalog lists that `version`,
+  (existing tags: v1.0.0 … v1.2.10). The marketplace catalog lists that `version`,
   and `omarchy plugin add/update` reads it; there is no other release artifact.
 
 ## Dev loop
@@ -116,22 +116,23 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 - Installed copy: `~/.config/omarchy/plugins/io.github.howdyitskyle.weathering/`
   (copy files there; saving under the folder hot-reloads).
 - Force discovery: `omarchy-shell shell rescanPlugins`; status: `omarchy plugin list --json`.
-- Validate: `omarchy plugin validate <plugin-folder>` and
-  `qmllint -I "$OMARCHY_PATH/shell" <plugin-folder>/BarWidget.qml <plugin-folder>/Panel.qml`.
+- Validate: `omarchy plugin validate <plugin-folder>`; in the repo, `./check`
+  runs the manifest check, Model.js tests, glyph coverage, and Qt 6 qmllint.
 - Shell log: `qs log -p "$OMARCHY_PATH/shell" --tail 100`.
 - Test lifecycle: `omarchy-shell shell summon|toggle|hide <id> '{}'` (routed to the
   BarWidget's `open`/`close`).
 
 ## Checks
 
-- No package manager, CI, formatter, or test runner — this is a flat QML/JS repo.
-  The only automated checks are `omarchy plugin validate .` (manifest schema) and
-  `python3 test/glyph-coverage.py`.
+- `./check` runs the local checks: `omarchy plugin validate .`, `node --test
+  test/`, `python3 test/glyph-coverage.py`, and Qt 6 `qmllint` with the `qs`
+  shim. A minimal GitHub Actions workflow runs the Node tests and manifest JSON
+  check on push/PR.
 - `test/glyph-coverage.py` scans only repo-root `*.qml`/`*.js` (not `test/`) and
   depends on `fc-match` resolving JetBrainsMono Nerd Font; if it can't, it prints
   "(skipped: no font file resolved)" and exits 0 — a green run can be vacuous.
-- `Model.js` is plain JS with a guarded `module.exports`, so
-  `node -e 'require("./Model.js")'` works for quick checks; nothing else tests it.
+- `Model.js` is plain JS with a guarded `module.exports`, so `node --test test/`
+  exercises it directly; no Qt or shell is needed.
 
 ## Conventions
 
@@ -164,6 +165,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
   containing `qs -> $OMARCHY_PATH/shell` — passed via `-I` or
   `QML_IMPORT_PATH`. Expect 0 errors; leftover warnings are missing-property/
   unqualified noise from the `qs` singletons. Keep the `: void` annotations.
+  `./check` sets this up for you.
 - `setCenterHoverRevealSuppressed` is called through a runtime feature check that
   falls back to assigning the `centerHoverRevealSuppressed` property, because the
   Omarchy API changed across versions. Keep both branches.
