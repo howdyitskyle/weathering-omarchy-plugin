@@ -155,6 +155,7 @@ Panel {
   property bool editingLocation: false
   property bool savingLocation: false
   property bool savingLocationQueryStarted: false
+  property var pendingLocationState: null
   property var locationSuggestions: []
   property int suggestionIndex: 0
   property string geocodePendingQuery: ""
@@ -165,7 +166,7 @@ Panel {
 
   // wttr's current conditions when available; open-meteo's (bundled with the
   // much faster daily forecast fetch) fill the hero while wttr is in flight.
-  readonly property bool hasConfiguredCoordinates: !isNaN(parseFloat(String(configuredLocationState.latitude))) && !isNaN(parseFloat(String(configuredLocationState.longitude)))
+  readonly property bool hasConfiguredCoordinates: Model.validCoordinates(configuredLocationState.latitude, configuredLocationState.longitude)
   readonly property var openMeteoCurrent: Model.openMeteoCurrentCondition(dailyForecastReport)
   readonly property var current: (hasConfiguredCoordinates && openMeteoCurrent) ? openMeteoCurrent : ((report && report.current_condition && report.current_condition[0]) ? report.current_condition[0] : openMeteoCurrent)
   readonly property var areaInfo: report && report.nearest_area && report.nearest_area[0] ? report.nearest_area[0] : null
@@ -186,7 +187,7 @@ Panel {
   // How many hourly cells to render; clamped so a bad value can't break layout.
   readonly property int hourlyCells: Math.max(3, Math.min(6, parseInt(setting("hourlyCells", 6), 10) || 6))
 
-  readonly property string reportLocation: configuredLocation || wttrLocation || (areaInfo && areaInfo.areaName && areaInfo.areaName[0] ? areaInfo.areaName[0].value : "")
+  readonly property string reportLocation: Model.clampLocationName(configuredLocation || wttrLocation || (areaInfo && areaInfo.areaName && areaInfo.areaName[0] ? areaInfo.areaName[0].value : ""))
   readonly property string reportTempNum: current ? Model.numericText(useImperial ? current.temp_F : current.temp_C) : ""
   readonly property string tempUnit: "°" + (useImperial ? "F" : "C")
   readonly property string reportFeels: current ? formatTemp(Model.numericText(useImperial ? current.FeelsLikeF : current.FeelsLikeC)) : ""
@@ -317,6 +318,7 @@ Panel {
     editingLocation = true
     savingLocation = false
     savingLocationQueryStarted = false
+    pendingLocationState = null
     locationSuggestions = []
     suggestionIndex = 0
     Qt.callLater(function() {
@@ -330,6 +332,7 @@ Panel {
     editingLocation = false
     savingLocation = false
     savingLocationQueryStarted = false
+    pendingLocationState = null
     locationSuggestions = []
     geocodeDebounce.stop()
     Qt.callLater(function() { if (keyCatcher) keyCatcher.forceActiveFocus() })
@@ -337,21 +340,15 @@ Panel {
 
   function commitLocation() {
     var location = Model.locationCommit(locationField.text, locationSuggestions, suggestionIndex)
-    if (location.name === "") {
+    if (!location || location.name === "") {
       clearLocation()
       return
     }
-    savingLocation = true
-    savingLocationQueryStarted = false
-    configuredLocationState = {
-      name: location.name,
-      latitude: location.latitude,
-      longitude: location.longitude
-    }
-    persistLocation(location.name, location.latitude, location.longitude)
+    applyLocation(location)
   }
 
   function clearLocation() {
+    pendingLocationState = null
     persistLocation("", null, null)
     wttrLocation = ""
     cancelEditingLocation()
@@ -359,14 +356,26 @@ Panel {
 
   function pickSuggestion(suggestion) {
     if (!suggestion) return
+    applyLocation(suggestion)
+  }
+
+  // Validate before applying. The state reaches configuredLocationState when
+  // omarchy-weather-location confirms the save, not before.
+  function applyLocation(location) {
+    if (!location) return
+    var name = Model.clampLocationName(location.name)
+    if (name === "") {
+      clearLocation()
+      return
+    }
+    var coords = Model.coordinatePair(location.latitude, location.longitude)
+    var target = coords
+      ? { name: name, latitude: coords.latitude, longitude: coords.longitude }
+      : { name: name, latitude: null, longitude: null }
+    pendingLocationState = target
     savingLocation = true
     savingLocationQueryStarted = false
-    configuredLocationState = {
-      name: suggestion.name,
-      latitude: suggestion.latitude,
-      longitude: suggestion.longitude
-    }
-    persistLocation(suggestion.name, suggestion.latitude, suggestion.longitude)
+    persistLocation(target.name, target.latitude, target.longitude)
   }
 
   function finishSavingLocation() {
@@ -374,10 +383,12 @@ Panel {
   }
 
   function persistLocation(name, latitude, longitude) {
-    if (name && latitude !== null && longitude !== null)
-      locationSaveProc.command = ["omarchy-weather-location", "--set", name, latitude + "," + longitude]
-    else if (name)
-      locationSaveProc.command = ["omarchy-weather-location", "--set", name]
+    var cleanName = Model.clampLocationName(name)
+    var coords = Model.coordinatePair(latitude, longitude)
+    if (cleanName !== "" && coords)
+      locationSaveProc.command = ["omarchy-weather-location", "--set", cleanName, coords.latitude + "," + coords.longitude]
+    else if (cleanName !== "")
+      locationSaveProc.command = ["omarchy-weather-location", "--set", cleanName]
     else
       locationSaveProc.command = ["omarchy-weather-location", "--clear"]
     locationSaveProc.running = true
@@ -559,8 +570,20 @@ Panel {
   Process {
     id: locationSaveProc
     onExited: function(exitCode) {
-      if (exitCode !== 0 || !root.savingLocation) return
-
+      if (!root.savingLocation) {
+        root.readLocationFile()
+        return
+      }
+      if (exitCode !== 0) {
+        root.pendingLocationState = null
+        root.savingLocation = false
+        root.savingLocationQueryStarted = false
+        root.readLocationFile()
+        return
+      }
+      var target = root.pendingLocationState
+      root.pendingLocationState = null
+      if (target) root.configuredLocationState = target
       root.readLocationFile()
       if (!root.savingLocationQueryStarted) {
         root.savingLocationQueryStarted = true
@@ -583,7 +606,7 @@ Panel {
       onStreamFinished: {
         var raw = String(text || "").trim()
         if (!raw) return
-        root.wttrLocation = raw.split(",")[0]
+        root.wttrLocation = Model.clampLocationName(raw.split(",")[0])
       }
     }
   }

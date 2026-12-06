@@ -1,35 +1,18 @@
 // weather.json holds {"name": ..., "latitude": ..., "longitude": ...} (see
 // omarchy-weather-location, which owns the format). Missing, blank, or
 // unparseable means the location is auto-detected from the IP address.
-function parseLocationFile(raw) {
-  var unset = { name: "", latitude: null, longitude: null }
-  try {
-    var data = JSON.parse(String(raw || ""))
-    if (!data || typeof data !== "object") return unset
 
-    var latitude = parseFloat(data.latitude)
-    var longitude = parseFloat(data.longitude)
-    var hasCoordinates = !isNaN(latitude) && !isNaN(longitude)
-    return {
-      name: typeof data.name === "string" ? data.name.replace(/^\s+|\s+$/g, "") : "",
-      latitude: hasCoordinates ? latitude : null,
-      longitude: hasCoordinates ? longitude : null
-    }
-  } catch (e) {
-    return unset
-  }
+var GEOCODE_MAX_RESULTS = 10
+var LOCATION_NAME_MAX = 128
+var LOCATION_DESCRIPTION_MAX = 200
+
+function clampString(value, max) {
+  var s = String(value === undefined || value === null ? "" : value).replace(/^\s+|\s+$/g, "")
+  return s.length > max ? s.slice(0, max) : s
 }
 
-// wttr.in path segment for a configured location: exact coordinates when
-// both are present, the URL-encoded name as a fallback (hand-edited
-// weather.loc files may only carry a name), empty for IP auto-detect.
-function wttrLocationQuery(location, latitude, longitude) {
-  var lat = parseFloat(String(latitude))
-  var lon = parseFloat(String(longitude))
-  if (!isNaN(lat) && !isNaN(lon)) return lat + "," + lon
-
-  var name = String(location || "").replace(/^\s+|\s+$/g, "")
-  return name === "" ? "" : encodeURIComponent(name)
+function clampLocationName(value) {
+  return typeof value === "string" ? clampString(value, LOCATION_NAME_MAX) : ""
 }
 
 function finiteNumber(value) {
@@ -40,25 +23,72 @@ function finiteNumber(value) {
   return isFinite(n) ? n : null
 }
 
+function validCoordinates(latitude, longitude) {
+  var lat = finiteNumber(latitude)
+  var lon = finiteNumber(longitude)
+  return lat !== null && lon !== null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
+}
+
+function coordinatePair(latitude, longitude) {
+  if (!validCoordinates(latitude, longitude)) return null
+  return { latitude: finiteNumber(latitude), longitude: finiteNumber(longitude) }
+}
+
+function parseLocationFile(raw) {
+  var unset = { name: "", latitude: null, longitude: null }
+  try {
+    var data = JSON.parse(String(raw || ""))
+    if (!data || typeof data !== "object") return unset
+
+    var latitude = finiteNumber(data.latitude)
+    var longitude = finiteNumber(data.longitude)
+    var hasCoordinates = validCoordinates(latitude, longitude)
+    return {
+      name: clampLocationName(data.name),
+      latitude: hasCoordinates ? latitude : null,
+      longitude: hasCoordinates ? longitude : null
+    }
+  } catch (e) {
+    return unset
+  }
+}
+
+// wttr.in path segment for a configured location: exact coordinates when
+// both are valid, the URL-encoded name as a fallback (hand-edited weather.json
+// files may only carry a name), empty for IP auto-detect.
+function wttrLocationQuery(location, latitude, longitude) {
+  var coords = coordinatePair(latitude, longitude)
+  if (coords) return coords.latitude + "," + coords.longitude
+
+  var name = clampLocationName(location)
+  return name === "" ? "" : encodeURIComponent(name)
+}
+
 // Open-Meteo geocoding response → suggestion rows for the location picker.
+// The response is untrusted: require an array, cap iteration and lengths, and
+// drop rows whose coordinates are not valid.
 function parseGeocodingResults(raw) {
   try {
     var data = JSON.parse(String(raw || "{}"))
-    var results = data.results
-    if (!results || !results.length) return []
+    var results = data && data.results
+    if (!Array.isArray(results) || results.length === 0) return []
 
     var out = []
-    for (var i = 0; i < results.length; i++) {
+    var limit = Math.min(results.length, GEOCODE_MAX_RESULTS)
+    for (var i = 0; i < limit; i++) {
       var r = results[i]
-      var lat = finiteNumber(r && r.latitude)
-      var lon = finiteNumber(r && r.longitude)
-      if (!r || !r.name || lat === null || lon === null) continue
-      var region = [r.admin1, r.country].filter(function(part) { return !!part }).join(", ")
+      if (!r || typeof r !== "object" || Array.isArray(r)) continue
+      var name = clampLocationName(r.name)
+      var coords = coordinatePair(r.latitude, r.longitude)
+      if (name === "" || !coords) continue
+      var region = [r.admin1, r.country].filter(function(part) {
+        return typeof part === "string" && part !== ""
+      }).join(", ")
       out.push({
-        name: String(r.name),
-        description: region,
-        latitude: lat,
-        longitude: lon
+        name: name,
+        description: clampString(region, LOCATION_DESCRIPTION_MAX),
+        latitude: coords.latitude,
+        longitude: coords.longitude
       })
     }
     return out
@@ -68,14 +98,21 @@ function parseGeocodingResults(raw) {
 }
 
 function locationCommit(text, suggestions, selectedIndex) {
-  var name = String(text || "").replace(/^\s+|\s+$/g, "")
+  var name = clampLocationName(text)
   if (name === "") return { name: "", latitude: null, longitude: null }
 
-  var choices = suggestions || []
+  var choices = Array.isArray(suggestions) ? suggestions : []
   var index = Math.max(0, Math.min(parseInt(selectedIndex, 10) || 0, choices.length - 1))
   var suggestion = choices[index]
-  if (suggestion) return suggestion
-
+  if (suggestion && typeof suggestion === "object") {
+    var suggestionName = clampLocationName(suggestion.name)
+    if (suggestionName !== "") {
+      var coords = coordinatePair(suggestion.latitude, suggestion.longitude)
+      return coords
+        ? { name: suggestionName, latitude: coords.latitude, longitude: coords.longitude }
+        : { name: suggestionName, latitude: null, longitude: null }
+    }
+  }
   return { name: name, latitude: null, longitude: null }
 }
 
@@ -384,6 +421,9 @@ if (typeof module !== "undefined") {
   module.exports = {
     parseLocationFile: parseLocationFile,
     wttrLocationQuery: wttrLocationQuery,
+    clampLocationName: clampLocationName,
+    validCoordinates: validCoordinates,
+    coordinatePair: coordinatePair,
     parseGeocodingResults: parseGeocodingResults,
     locationCommit: locationCommit,
     numericText: numericText,

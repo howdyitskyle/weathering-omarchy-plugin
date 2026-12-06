@@ -31,6 +31,13 @@ test("parseLocationFile handles valid, blank, and malformed location files", () 
   assert.deepEqual(Model.parseLocationFile('{"name":"X","latitude":"abc","longitude":2}'), {
     name: "X", latitude: null, longitude: null
   })
+  assert.deepEqual(Model.parseLocationFile('{"name":"X","latitude":100,"longitude":0}'), {
+    name: "X", latitude: null, longitude: null
+  })
+  const longName = Model.parseLocationFile(JSON.stringify({
+    name: "n".repeat(300), latitude: 1, longitude: 2
+  }))
+  assert.equal(longName.name.length, 128)
   assert.deepEqual(Model.parseLocationFile("not json"), { name: "", latitude: null, longitude: null })
   assert.deepEqual(Model.parseLocationFile(""), { name: "", latitude: null, longitude: null })
 })
@@ -39,6 +46,7 @@ test("wttrLocationQuery prefers coordinates and encodes names", () => {
   assert.equal(Model.wttrLocationQuery("", 30.267, -97.743), "30.267,-97.743")
   assert.equal(Model.wttrLocationQuery("New York", null, null), "New%20York")
   assert.equal(Model.wttrLocationQuery("Austin", null, null), "Austin")
+  assert.equal(Model.wttrLocationQuery("Austin", 100, 0), "Austin")
   assert.equal(Model.wttrLocationQuery("", null, null), "")
 })
 
@@ -60,12 +68,54 @@ test("parseGeocodingResults keeps rows with finite coordinates", () => {
   assert.deepEqual(Model.parseGeocodingResults("{}"), [])
 })
 
+test("geocoding responses are bounded and range-checked", () => {
+  assert.deepEqual(Model.parseGeocodingResults(JSON.stringify({ results: { length: 1000000000 } })), [])
+
+  const many = Array.from({ length: 20 }, (_, i) => ({ name: `City ${i}`, latitude: i, longitude: i }))
+  assert.equal(Model.parseGeocodingResults(JSON.stringify({ results: many })).length, 10)
+
+  const rows = [
+    { name: "Out", latitude: 100, longitude: 0 },
+    { name: "Far", latitude: 0, longitude: 181 },
+    { name: "Ok", latitude: -90, longitude: 180 },
+    { name: "Long", latitude: 0, longitude: 0, admin1: "x".repeat(300), country: "y".repeat(300) }
+  ]
+  const parsed = Model.parseGeocodingResults(JSON.stringify({ results: rows }))
+  assert.deepEqual(parsed.map((row) => row.name), ["Ok", "Long"])
+  assert.equal(parsed[1].description.length, 200)
+
+  const longName = Model.parseGeocodingResults(JSON.stringify({
+    results: [{ name: "n".repeat(300), latitude: 1, longitude: 2 }]
+  }))
+  assert.equal(longName[0].name.length, 128)
+})
+
 test("locationCommit uses the selected suggestion or the typed name", () => {
   assert.deepEqual(Model.locationCommit("", [], 0), { name: "", latitude: null, longitude: null })
   assert.deepEqual(Model.locationCommit("Austin", [], 0), { name: "Austin", latitude: null, longitude: null })
   const suggestion = { name: "Austin", latitude: 1, longitude: 2 }
   assert.deepEqual(Model.locationCommit("Austin", [suggestion], 0), suggestion)
   assert.deepEqual(Model.locationCommit("Austin", [suggestion], 5), suggestion)
+  assert.deepEqual(Model.locationCommit("Austin", [{ name: "Austin", latitude: 100, longitude: 0 }], 0), {
+    name: "Austin", latitude: null, longitude: null
+  })
+  assert.deepEqual(Model.locationCommit("Austin", { length: 1 }, 0), {
+    name: "Austin", latitude: null, longitude: null
+  })
+  assert.deepEqual(Model.locationCommit("Austin", [{ name: "Austin", latitude: "30.267", longitude: "-97.743" }], 0), {
+    name: "Austin", latitude: 30.267, longitude: -97.743
+  })
+})
+
+test("location names and coordinates are bounded", () => {
+  assert.equal(Model.clampLocationName("x".repeat(300)).length, 128)
+  assert.equal(Model.clampLocationName(42), "")
+  assert.equal(Model.validCoordinates(-90, 180), true)
+  assert.equal(Model.validCoordinates(91, 0), false)
+  assert.equal(Model.validCoordinates(0, -181), false)
+  assert.equal(Model.validCoordinates("x", 0), false)
+  assert.deepEqual(Model.coordinatePair("30.5", "-97.5"), { latitude: 30.5, longitude: -97.5 })
+  assert.equal(Model.coordinatePair(100, 0), null)
 })
 
 test("unit selection follows the override, country, then locale", () => {

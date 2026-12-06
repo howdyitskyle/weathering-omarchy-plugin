@@ -104,7 +104,7 @@ defaults come from the manifest `barWidget.schema`/`defaults` (`unit`, `refreshM
 ## Release
 
 - Releases are cut by bumping `manifest.json` `version` and tagging `vX.Y.Z`
-  (existing tags: v1.0.0 … v1.2.10). The marketplace catalog lists that `version`,
+  (existing tags: v1.0.0 … v1.2.11). The marketplace catalog lists that `version`,
   and `omarchy plugin add/update` reads it; there is no other release artifact.
 
 ## Dev loop

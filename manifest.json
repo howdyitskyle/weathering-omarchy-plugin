@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.howdyitskyle.weathering",
   "name": "Weathering",
-  "version": "1.2.10",
+  "version": "1.2.11",
   "author": "howdyitskyle",
   "license": "MIT",
   "description": "A weather widget for the Omarchy bar: current conditions, UV, pressure, wind direction, hourly and 7-day forecast, air quality, and sunrise/sunset times in one panel.",
